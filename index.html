@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Point du Matin</title>
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Point du Matin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday
+   IDEA a morning radio set: a sunrise dial for the current episode, then a stack of daily editions
+   PICTURE sunrise disc whose fill tracks playback progress, with the day's date on it
+   COLOUR sky blue ground for the player band, warm sun orange, white; paper list below
+   TYPE Fraunces 600 + Inter
+   LAYOUT phone first: player band on top (dial, title, controls), list of episodes below; laptop: dial left, controls right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1420);--ink:light-dark(#141821,#eef1f7);--muted:light-dark(#566070,#9aa5b8);--line:light-dark(#e4e7ee,#222b3b);--sky:light-dark(#1d4ed8,#16244a);--sky2:light-dark(#3b82f6,#24387a);--sun:#ffb020;--sun2:#ff7a1a;--card:light-dark(#f5f7fb,#151d2c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{background:linear-gradient(180deg,var(--sky),var(--sky2));color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 24px);padding-bottom:28px}
+.wrap{max-width:900px;margin:0 auto}
+.player{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:center}
+@media(min-width:700px){.player{grid-template-columns:240px minmax(0,1fr);gap:36px}}
+.dial{position:relative;width:min(220px,56vw);aspect-ratio:1;margin:0 auto;border-radius:28px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 12px 32px rgba(5,15,50,.35)}
+.dial svg{width:100%;height:100%;display:block}
+h1{font:600 clamp(32px,6vw,44px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{opacity:.85;margin:0 0 14px;font-size:15px}
+.topics{margin:0 0 16px;padding:0;list-style:none;font-size:15px}
+.topics li{padding:3px 0}
+.topics i{font-style:normal;font-weight:600;color:#ffd27a;margin-right:6px}
+.bar{height:44px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.bar div{height:6px;width:100%;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+.bar div i{display:block;height:100%;width:0;background:var(--sun)}
+.times{display:flex;justify-content:space-between;font-size:13px;opacity:.85;font-variant-numeric:tabular-nums;margin-top:-6px}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;cursor:pointer;border:0}
+.b{min-width:48px;height:48px;border-radius:24px;background:rgba(255,255,255,.16);color:#fff;font-weight:600;font-size:14px;padding:0 12px}
+.b:active{background:rgba(255,255,255,.3)}
+.play{width:68px;height:68px;border-radius:50%;background:var(--sun);color:#2a1500;font-size:26px}
+.play:active{background:var(--sun2)}
+.list{padding-block:24px 48px}
+h2{font:600 24px/1.2 Fraunces,Georgia,serif;margin:0 0 12px}
+.ep{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:none;color:inherit;padding:14px 0;border-bottom:1px solid var(--line)}
+.ep .day{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center;line-height:1}
+.ep .day b{font:600 20px Fraunces,Georgia,serif}
+.ep .day small{font-size:11px;color:var(--muted)}
+.ep.on .day{background:var(--sun);color:#2a1500}
+.ep.on .day small{color:#5a3200}
+.ep strong{display:block;font-weight:600}
+.ep span{display:block;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ep em{font-style:normal;color:var(--muted);font-size:13px;white-space:nowrap}
+.ep .done{color:var(--sun2)}
+.tip{color:var(--muted);font-size:14px;margin-top:20px}
+.err{color:#fff;background:#b42318;padding:10px 14px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<section class="top band">
+  <div class="wrap player">
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 200 200" id="dial"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1a3d"/><stop offset=".62" stop-color="#23408f"/><stop offset="1" stop-color="#f08a4b"/></linearGradient><linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a3"/><stop offset="1" stop-color="#ffa53a"/></linearGradient><clipPath id="hz"><rect x="0" y="0" width="200" height="128"/></clipPath></defs><rect width="200" height="200" fill="url(#sk)"/><circle cx="100" cy="128" r="46" fill="url(#sn)" clip-path="url(#hz)"/><rect x="0" y="128" width="200" height="72" fill="#0b1a3d"/><rect x="58" y="136" width="84" height="3" rx="1.5" fill="#ffa53a" opacity=".7"/><rect x="74" y="146" width="52" height="3" rx="1.5" fill="#ffa53a" opacity=".45"/><rect x="88" y="156" width="24" height="3" rx="1.5" fill="#ffa53a" opacity=".25"/><text x="100" y="184" text-anchor="middle" fill="#fff" font-family="Fraunces,Georgia,serif" font-weight="600" font-size="17" letter-spacing="-.2">Le Point du Matin</text></svg>
+    </div>
+    <div>
+      <h1>Le Point du Matin</h1>
+      <p class="sub" id="sub">Chargement des épisodes…</p>
+      <ul class="topics" id="topics"></ul>
+      <div class="bar" id="bar" role="slider" aria-label="Position dans l'épisode" tabindex="0"><div><i id="fill"></i></div></div>
+      <div class="times"><span id="cur">0:00</span><span id="tot">0:00</span></div>
+      <div class="ctl">
+        <button class="b" id="back" aria-label="Reculer de 15 secondes">−15 s</button>
+        <button class="play" id="play" aria-label="Lecture">▶</button>
+        <button class="b" id="fwd" aria-label="Avancer de 30 secondes">+30 s</button>
+        <button class="b" id="rate" aria-label="Vitesse de lecture">1×</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="list band">
+  <div class="wrap">
+    <h2>Tous les épisodes</h2>
+    <div id="eps"></div>
+    <p class="tip">La lecture continue écran verrouillé, et les commandes apparaissent sur l'écran de verrouillage. Chaque épisode reprend là où tu t'es arrêté. Un nouvel épisode arrive chaque matin avant 8 h.</p>
+  </div>
+</section>
+
+<audio id="au" preload="metadata"></audio>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const au=$('au');
+const rates=[1,1.25,1.5,1.75,0.85];
+let eps=[],idx=0,ri=0;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pos=store.get('pdm-pos')||{};
+const mins=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const dt=d=>{const [y,m,day]=d.split('-').map(Number);return new Date(y,m-1,day)};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const drawDial=()=>{};
+
+const renderList=()=>{
+  $('eps').innerHTML=eps.map((e,i)=>{
+    const d=dt(e.date),p=pos[e.date],done=p&&p.done;
+    const left=p&&!done&&p.t>5?`${mins(p.t)} / ${mins(e.dur)}`:mins(e.dur);
+    return `<button class="ep${i===idx?' on':''}" data-i="${i}"><div class="day"><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('fr-FR',{month:'short'}))}</small></div><div><strong>${esc(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</strong><span>${esc(e.ia)} · ${esc(e.bourse)}</span></div><em class="${done?'done':''}">${done?'✓ écouté':esc(left)}</em></button>`}).join('');
+};
+
+const load=(i,autoplay)=>{
+  idx=i;const e=eps[i],d=dt(e.date);
+  au.src=e.file;au.playbackRate=rates[ri];
+  const p=pos[e.date];
+  au.addEventListener('loadedmetadata',function once(){au.removeEventListener('loadedmetadata',once);if(p&&!p.done&&p.t)au.currentTime=p.t;au.playbackRate=rates[ri]});
+  $('sub').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+Math.round(e.dur/60)+' min';
+  $('topics').innerHTML=`<li><i>Actu</i>${esc(e.news)}</li><li><i>IA</i>${esc(e.ia)}</li><li><i>Bourse</i>${esc(e.bourse)}</li>`;
+  $('tot').textContent=mins(e.dur);$('cur').textContent=mins(p&&!p.done?p.t:0);
+  drawDial(p&&!p.done?p.t/e.dur:0);$('fill').style.width=((p&&!p.done?p.t/e.dur:0)*100)+'%';
+  renderList();
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Le Point du Matin · '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),artist:'Yves et Yvette',album:'Le Point du Matin'})}
+  if(autoplay)au.play().catch(()=>{});
+};
+
+const save=()=>{const e=eps[idx];if(!e)return;pos[e.date]={t:au.currentTime,done:pos[e.date]?.done&&au.currentTime<5?true:false};store.set('pdm-pos',pos)};
+let last=0;
+au.addEventListener('timeupdate',()=>{const e=eps[idx];if(!e)return;const d=au.duration||e.dur,p=au.currentTime/d;$('fill').style.width=(p*100)+'%';$('cur').textContent=mins(au.currentTime);$('tot').textContent=mins(d);drawDial(p);if(Date.now()-last>4000){last=Date.now();save()}});
+au.addEventListener('play',()=>{$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause')});
+au.addEventListener('pause',()=>{$('play').textContent='▶';$('play').setAttribute('aria-label','Lecture');save();renderList()});
+au.addEventListener('ended',()=>{pos[eps[idx].date]={t:0,done:true};store.set('pdm-pos',pos);if(idx+1<eps.length)load(idx+1,true);else renderList()});
+
+const skip=s=>{au.currentTime=Math.max(0,Math.min((au.duration||1e9)-1,au.currentTime+s))};
+$('play').onclick=()=>{if(!au.src)return;au.paused?au.play().catch(()=>{}):au.pause()};
+$('back').onclick=()=>skip(-15);
+$('fwd').onclick=()=>skip(30);
+$('rate').onclick=()=>{ri=(ri+1)%rates.length;au.playbackRate=rates[ri];$('rate').textContent=String(rates[ri]).replace('.',',')+'×'};
+const seek=x=>{const r=$('bar').getBoundingClientRect(),p=Math.max(0,Math.min(1,(x-r.left)/r.width));if(au.duration)au.currentTime=p*au.duration};
+$('bar').addEventListener('pointerdown',e=>{seek(e.clientX);const mv=ev=>seek(ev.clientX),up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+$('bar').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')skip(-15);if(e.key==='ArrowRight')skip(30)});
+$('eps').addEventListener('click',e=>{const b=e.target.closest('.ep');if(b)load(+b.dataset.i,true)});
+
+if('mediaSession' in navigator){
+  const ms=navigator.mediaSession;
+  try{ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());ms.setActionHandler('seekbackward',()=>skip(-15));ms.setActionHandler('seekforward',()=>skip(30));ms.setActionHandler('previoustrack',()=>{if(idx+1<eps.length)load(idx+1,true)});ms.setActionHandler('nexttrack',()=>{if(idx>0)load(idx-1,true)})}catch(e){}
+}
+
+drawDial(0);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+fetch('episodes.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(list=>{
+  eps=list.sort((a,b)=>b.date.localeCompare(a.date));
+  let start=eps.findIndex(e=>!(pos[e.date]&&pos[e.date].done));
+  load(start<0?0:start,false);
+}).catch(()=>{$('sub').innerHTML='<span class="err">Impossible de charger la liste des épisodes. Recharge la page.</span>'});
+}
+</script>
+
+</body>
+</html>
